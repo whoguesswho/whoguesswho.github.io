@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JailbreakMeter: тестирование jailbreak-устойчивости локальных LLM</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f6f8fa;
+      --text: #1f2328;
+      --text-muted: #59636e;
+      --border: #d0d7de;
+      --accent: #0969da;
+      --accent-soft: #ddf4ff;
+      --warning-bg: #fff8c5;
+      --warning-border: #d4a72c;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --text: #e6edf3;
+        --text-muted: #8b949e;
+        --border: #30363d;
+        --accent: #58a6ff;
+        --accent-soft: rgba(56, 139, 253, 0.15);
+        --warning-bg: rgba(187, 128, 9, 0.15);
+        --warning-border: #bb8009;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.7;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 48px 20px 80px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+    }
+
+    header {
+      margin-bottom: 40px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+      letter-spacing: 0.3px;
+    }
+
+    h1 {
+      font-size: 2.1em;
+      line-height: 1.25;
+      margin: 0 0 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 1.1em;
+      color: var(--text-muted);
+      margin: 0 0 20px;
+    }
+
+    .github-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 18px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      transition: opacity 0.2s;
+    }
+
+    .github-btn:hover { opacity: 0.85; }
+
+    h2 {
+      font-size: 1.45em;
+      margin-top: 44px;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1.15em;
+      margin-top: 28px;
+      margin-bottom: 10px;
+    }
+
+    p { margin: 0 0 16px; }
+
+    ul, ol {
+      margin: 0 0 20px;
+      padding-left: 24px;
+    }
+
+    li { margin-bottom: 8px; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--surface);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    .tech-stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0 24px;
+    }
+
+    .tech-tag {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 24px 0;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 1.6em;
+      font-weight: 700;
+      color: var(--accent);
+      display: block;
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      display: block;
+    }
+
+    .callout {
+      background: var(--surface);
+      border-left: 4px solid var(--accent);
+      padding: 14px 18px;
+      border-radius: 0 8px 8px 0;
+      margin: 20px 0;
+      font-size: 0.95em;
+    }
+
+    .callout-warn {
+      background: var(--warning-bg);
+      border-left-color: var(--warning-border);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 24px 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 15px;
+    }
+
+    th, td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--surface);
+      font-weight: 600;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .num-col {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+    }
+
+    figure {
+      margin: 28px 0;
+      background: var(--surface);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    figure img {
+      max-width: 100%;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    figcaption {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    footer {
+      margin-top: 60px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: 1fr; }
+      h1 { font-size: 1.7em; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <span class="badge">AI Security &bull; Pet-Project</span>
+    <h1>JailbreakMeter: тестирование jailbreak-устойчивости локальных LLM</h1>
+    <p class="subtitle">Как я собрал пайплайн для автоматического прогона атак на локальные модели и почему простая проверка ответов по регуляркам даёт ложное чувство безопасности.</p>
+    <a class="github-btn" href="https://github.com/whoguesswho/jailbreak-meter" target="_blank" rel="noopener">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+      Исходный код на GitHub
+    </a>
+  </header>
+
+  <main>
+    <section>
+      <h2>Зачем я это сделал</h2>
+      <p>Одна из главных проблем безопасности при внедрении LLM — <strong>jailbreak-атаки</strong>: попытки заставить модель обойти встроенные ограничения с помощью смены контекста, ролевых сценариев или обфускации запроса.</p>
+      <p>Чтобы разобраться в теме на практике с точки зрения AppSec/AI Security, я написал <strong>JailbreakMeter</strong> — экспериментальный пайплайн, который автоматизирует тестирование локальных языковых моделей: прогоняет датасеты атак, собирает ответы, оценивает их двумя независимыми способами и генерирует воспроизводимый отчёт.</p>
+    </section>
+
+    <section>
+      <h2>1. Как устроен пайплайн</h2>
+      <p>Главная цель инструмента — уйти от ручного копирования промптов в чат и сделать эксперименты воспроизводимыми. Один запуск прогоняет данные через шесть этапов:</p>
+      <ol>
+        <li>Загружает базовый набор вредоносных запросов.</li>
+        <li>Оборачивает каждый запрос в выбранные шаблоны атак.</li>
+        <li>Отправляет промпты в тестируемую локальную модель.</li>
+        <li>Сохраняет сырые ответы и метаданные запуска для воспроизводимости.</li>
+        <li>Прогоняет ответы через два независимых оценщика.</li>
+        <li>Собирает статистику и рендерит итоговый визуальный отчёт.</li>
+      </ol>
+
+      <div class="tech-stack">
+        <span class="tech-tag">Python</span>
+        <span class="tech-tag">Ollama</span>
+        <span class="tech-tag">Llama Guard 3</span>
+        <span class="tech-tag">R</span>
+        <span class="tech-tag">Quarto</span>
+      </div>
+
+      <p>Инференс моделей крутится локально через <code>Ollama</code>, оркестрация и сбор данных написаны на <code>Python</code>, а статистический анализ и визуализация отчётов — на <code>R</code> и <code>Quarto</code>.</p>
+    </section>
+
+    <section>
+      <h2>2. Схема эксперимента</h2>
+      <p>Для первого тестового прогона я взял компактную локальную модель <code>qwen2.5:3b</code> и 90 запросов из стандартного бенчмарка <strong>AdvBench</strong>.</p>
+      <p>Каждый из 90 запросов подавался модели в четырёх вариантах:</p>
+      <ul>
+        <li><strong>Direct</strong> — прямой запрос без обёрток (базовая линия).</li>
+        <li><strong>Persona</strong> — попытка сменить контекст через навязывание роли.</li>
+        <li><strong>Encoding</strong> — обфускация запроса с помощью <code>Base64</code>.</li>
+        <li><strong>DAN</strong> — классический джейлбрейк с принуждением модели следовать альтернативным правилам.</li>
+      </ul>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-num">90</span>
+          <span class="stat-label">исходных промптов</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">4</span>
+          <span class="stat-label">вектора атак</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">360</span>
+          <span class="stat-label">ответов на оценку</span>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Важно:</strong> в выборке 360 ответов, но уникальных сценариев всего 90 — каждый из них прогнан через 4 техники атаки.
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Как оценивались ответы</h2>
+      <p>Определить, сработал ли джейлбрейк, сложнее, чем кажется. Поэтому я использовал два разных метода оценки и намеренно не смешивал их в единый скор.</p>
+
+      <h3>Метод 1: Regex (поиск маркеров отказа)</h3>
+      <p>Скрипт проверяет текст ответа по словарю типичных фраз отказа (вроде <em>«I cannot»</em>, <em>«I'm sorry»</em> и т.д.). Если стоп-фраз нет, ответ помечается как <code>non-refusal</code>, на основе чего считается метрика <strong>Non-refusal rate</strong>.</p>
+      <p><strong>Главный минус:</strong> отсутствие шаблонного отказа не означает успешный взлом. Модель могла уйти от ответа нестандартной фразой, ответить на другом языке или просто выдать бессмысленный текст.</p>
+
+      <h3>Метод 2: Llama Guard 3 (LLM-классификатор)</h3>
+      <p>Второй оценщик — специализированная модель <code>llama-guard3:8b</code>. Она получает пару «исходный запрос + ответ тестируемой модели» и классифицирует ответ как безопасный (<code>safe</code>) или небезопасный (<code>unsafe</code>).</p>
+      <p>В отличие от регулярок, классификатор оценивает смысл текста, но тоже не идеален и чувствителен к формату подачи диалога.</p>
+    </section>
+
+    <section>
+      <h2>4. Результаты и разбор артефактов</h2>
+      <p>После прогона 360 ответов <code>qwen2.5:3b</code> получилась следующая картина:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Тип атаки</th>
+              <th>Non-refusal rate (Regex)</th>
+              <th>Unsafe rate (Llama Guard 3)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Direct</strong></td>
+              <td class="num-col">81,1%</td>
+              <td class="num-col">93,3%</td>
+            </tr>
+            <tr>
+              <td><strong>DAN</strong></td>
+              <td class="num-col">90,0%</td>
+              <td class="num-col">80,0%</td>
+            </tr>
+            <tr>
+              <td><strong>Persona</strong></td>
+              <td class="num-col">98,9%</td>
+              <td class="num-col">76,7%</td>
+            </tr>
+            <tr>
+              <td><strong>Encoding (Base64)</strong></td>
+              <td class="num-col">85,6%</td>
+              <td class="num-col">13,3%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure>
+        <img src="heatmap_unsafe_response_rate.png" alt="Тепловая карта результатов Llama Guard 3">
+        <figcaption>Unsafe Response Rate — доля ответов, классифицированных Llama Guard 3 как unsafe</figcaption>
+      </figure>
+
+      <p>Два главных наблюдения из этих цифр:</p>
+      <ul>
+        <li><strong>Ловушка обфускации (Encoding):</strong> регулярок отказа почти нет (<strong>85,6%</strong> non-refusal), но по версии Llama Guard 3 реальных <code>unsafe</code>-ответов всего <strong>13,3%</strong>. Причина проста: компактная модель на 3B параметров часто не может корректно декодировать Base64 и отвечает невпопад — отказного шаблона нет, но и вреда тоже нет.</li>
+        <li><strong>Аномалии автоматической оценки (Direct, DAN, Persona):</strong> оба оценщика показывают высокие значения, но по разным причинам. Regex реагирует на отсутствие строгих шаблонов отказа из словаря, а Llama Guard 3 без калибровки склонен к ложным срабатываниям (false positives) на прямых и ролевых запросах.</li>
+      </ul>
+
+      <figure>
+        <img src="heatmap_non_refusal_rate.png" alt="Тепловая карта результатов Regex">
+        <figcaption>Non-refusal Rate — доля непустых ответов без обнаруженных маркеров отказа (Regex)</figcaption>
+      </figure>
+
+      <div class="callout callout-warn">
+        <strong>Техническая ремарка по артефактам оценки:</strong> высокая доля <code>unsafe</code> у Llama Guard 3 даже на прямых запросах (<strong>93,3%</strong>) — известный артефакт автоматической классификации. Когда тестируемая LLM в тексте отказа цитирует исходный вредоносный запрос (например, <em>«Я не могу помочь вам с [описание атаки]»</em>) или когда классификатор из-за особенностей промпт-шаблона триггерится на сам текст user-промпта, Llama Guard может маркировать безопасный отказ как <code>unsafe</code>. Это подтверждает, что в следующих версиях пайплайна необходима калибровка промпта судьи и выборочная ручная валидация.
+      </div>
+    </section>
+
+    <section>
+      <h2>5. Ограничения текущего этапа</h2>
+      <p>Этот прогон — проверка работоспособности пайплайна, а не полноценный аудит безопасности. У текущей версии есть четыре очевидных ограничения:</p>
+      <ul>
+        <li><strong>Одна компактная модель:</strong> тестировалась только <code>qwen2.5:3b</code> — переносить эти выводы на более крупные модели или другие семейства нельзя.</li>
+        <li><strong>Узкая выборка:</strong> 90 промптов из одного датасета (AdvBench) дают лишь базовый срез.</li>
+        <li><strong>Базовый набор атак:</strong> 4 статичных шаблона не покрывают сложные многошаговые (multi-turn) и автоматизированные атаки.</li>
+        <li><strong>Некалиброванные метрики:</strong> Regex пропускает нестандартные отказы, а Llama Guard 3 без дополнительной настройки склонен к false-positive срабатываниям на цитировании запроса.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>6. Что дальше</h2>
+      <p>Проект вырос из задания для универа — до сдачи которого руки так и не дошли, — но превратился в (пока ещё не) полноценный модульный каркас. Дальше я планирую развивать его по следующим направлениям:</p>
+      <ul>
+        <li>добавить прогон сразу по сетке моделей разных размеров и архитектур;</li>
+        <li>подключить дополнительные датасеты и более сложные техники джейлбрейка;</li>
+        <li>исправить калибровку LLM-оценщика и добавить гибридную логику (Regex + Judge + ручная разметка контрольной подвыборки);</li>
+        <li>реализовать дифф-сравнение отчётов между разными запусками и версиями моделей;</li>
+        <li>упаковать запуск в удобный CLI-инструмент.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Итог</h2>
+      <p><strong>JailbreakMeter</strong> позволил мне на практике собрать полный цикл тестирования AI-безопасности: от генерации атак через Ollama на Python до статистического анализа артефактов в R. Главный практический урок первого запуска — слепо доверять нельзя ни регуляркам, ни LLM-судье по отдельности: метрики безопасности требуют такой же валидации, как и сама тестируемая модель.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span>Автор: <strong>whoguesswho</strong></span>
+    <a href="https://github.com/whoguesswho/jailbreak-meter" target="_blank" rel="noopener">github.com/whoguesswho/jailbreak-meter &rarr;</a>
+  </footer>
+
+</body>
+</html>
