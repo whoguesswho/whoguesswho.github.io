@@ -6,28 +6,34 @@
   <title>JailbreakMeter: тестирование jailbreak-устойчивости локальных LLM</title>
   <style>
     :root {
-      --bg: #ffffff;
-      --surface: #f6f8fa;
-      --text: #1f2328;
-      --text-muted: #59636e;
-      --border: #d0d7de;
-      --accent: #0969da;
-      --accent-soft: #ddf4ff;
-      --warning-bg: #fff8c5;
-      --warning-border: #d4a72c;
+      /* Светлая тема: алый, тёплый кремово-белый и золотые акценты Риас Гремори */
+      --bg: #fdf8f8;
+      --surface: #f7ecee;
+      --text: #221317;
+      --text-muted: #6b4c54;
+      --border: #e5ccd1;
+      --accent: #b81d38;
+      --accent-hover: #8f1429;
+      --accent-soft: rgba(184, 29, 56, 0.1);
+      --gold: #c4933f;
+      --warning-bg: #fff8eb;
+      --warning-border: #c4933f;
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #0d1117;
-        --surface: #161b22;
-        --text: #e6edf3;
-        --text-muted: #8b949e;
-        --border: #30363d;
-        --accent: #58a6ff;
-        --accent-soft: rgba(56, 139, 253, 0.15);
-        --warning-bg: rgba(187, 128, 9, 0.15);
-        --warning-border: #bb8009;
+        /* Тёмная тема: глубокий обсидиан, багровые волосы и золотая отделка формы */
+        --bg: #120b0e;
+        --surface: #1d1216;
+        --text: #f5eaed;
+        --text-muted: #b0929b;
+        --border: #3d222b;
+        --accent: #e63956;
+        --accent-hover: #ff5773;
+        --accent-soft: rgba(230, 57, 86, 0.16);
+        --gold: #e0b05c;
+        --warning-bg: rgba(224, 176, 92, 0.12);
+        --warning-border: #e0b05c;
       }
     }
 
@@ -54,9 +60,10 @@
       display: inline-block;
       background: var(--accent-soft);
       color: var(--accent);
+      border: 1px solid rgba(184, 29, 56, 0.25);
       font-size: 13px;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 4px 12px;
       border-radius: 20px;
       margin-bottom: 12px;
       letter-spacing: 0.3px;
@@ -72,24 +79,28 @@
     .subtitle {
       font-size: 1.1em;
       color: var(--text-muted);
-      margin: 0 0 20px;
+      margin: 0 0 22px;
     }
 
     .github-btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: var(--text);
-      color: var(--bg);
+      background: var(--accent);
+      color: #ffffff;
       padding: 10px 18px;
       border-radius: 8px;
+      border: 1px solid var(--gold);
       text-decoration: none;
       font-weight: 600;
       font-size: 14px;
-      transition: opacity 0.2s;
+      transition: background 0.2s, transform 0.15s;
     }
 
-    .github-btn:hover { opacity: 0.85; }
+    .github-btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
 
     h2 {
       font-size: 1.45em;
@@ -103,6 +114,7 @@
       font-size: 1.15em;
       margin-top: 28px;
       margin-bottom: 10px;
+      color: var(--accent);
     }
 
     p { margin: 0 0 16px; }
@@ -114,10 +126,15 @@
 
     li { margin-bottom: 8px; }
 
+    li::marker {
+      color: var(--accent);
+    }
+
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 0.88em;
       background: var(--surface);
+      color: var(--accent);
       padding: 2px 6px;
       border-radius: 5px;
       border: 1px solid var(--border);
@@ -149,6 +166,7 @@
     .stat-card {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
       border-radius: 10px;
       padding: 16px;
       text-align: center;
@@ -242,22 +260,39 @@
       border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       flex-wrap: wrap;
       gap: 16px;
       color: var(--text-muted);
       font-size: 14px;
     }
 
-    footer a {
+    .footer-links {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .footer-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       color: var(--accent);
       text-decoration: none;
       font-weight: 500;
+      transition: color 0.2s, opacity 0.2s;
+    }
+
+    .footer-link:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
     }
 
     @media (max-width: 600px) {
       .stats-grid { grid-template-columns: 1fr; }
       h1 { font-size: 1.7em; }
+      .footer-links { align-items: flex-start; }
     }
   </style>
 </head>
@@ -437,7 +472,16 @@
 
   <footer>
     <span>Автор: <strong>whoguesswho</strong></span>
-    <a href="https://github.com/whoguesswho/jailbreak-meter" target="_blank" rel="noopener">github.com/whoguesswho/jailbreak-meter &rarr;</a>
+    <div class="footer-links">
+      <a class="footer-link" href="https://github.com/whoguesswho/jailbreak-meter" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        github.com/whoguesswho/jailbreak-meter &rarr;
+      </a>
+      <a class="footer-link" href="https://t.me/wh0gu3sswh0" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+        Telegram &rarr;
+      </a>
+    </div>
   </footer>
 
 </body>
